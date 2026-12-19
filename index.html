@@ -1,242 +1,92 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#08111f">
-<title>MR GREG AI</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;padding:16px;background:#08111f;color:white;font-family:Arial}
-main{max-width:700px;margin:auto}
-h1{color:#00dfa5}
-.card{background:#142238;border:1px solid #29405c;border-radius:14px;padding:18px;margin:14px 0}
-select,button{width:100%;padding:13px;margin-top:10px;border:0;border-radius:8px;font-size:15px}
-select{background:#263b55;color:white}
-button{background:#00c995;color:#00251b;font-weight:bold}
-button:disabled{opacity:.5}
-.price{font-size:30px;font-weight:bold}
-.status{color:#00dfa5}
-small{color:#aabbd0}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.stat{background:#20344d;padding:12px;border-radius:9px}
-</style>
-</head>
-<body>
-<main>
-<h1>MR GREG AI</h1>
-<p>DERIV BINARY OPTIONS INTELLIGENCE</p>
-
-<section class="card">
-<h3>Connection</h3>
-<p id="status" class="status">Connecting...</p>
-<button id="connect">CONNECT TO DERIV</button>
-</section>
-
-<section class="card">
-<h3>Market Scanner</h3>
-<select id="market">
-<option value="">Loading markets...</option>
-</select>
-<button id="scan">SCAN MARKET</button>
-</section>
-
-<section class="card">
-<h3>Live Price</h3>
-<div class="price" id="price">--</div>
-<p id="symbol">No market selected</p>
-</section>
-
-<section class="card">
-<h3>Market Analysis</h3>
-<p id="analysis">Waiting for market data...</p>
-<div class="grid">
-<div class="stat">
-<small>Ticks collected</small>
-<h2 id="count">0</h2>
-</div>
-<div class="stat">
-<small>Latest digit</small>
-<h2 id="digit">--</h2>
-</div>
-<div class="stat">
-<small>Even digits</small>
-<h2 id="even">--</h2>
-</div>
-<div class="stat">
-<small>Odd digits</small>
-<h2 id="odd">--</h2>
-</div>
-</div>
-</section>
-
-<section class="card">
-<h3>Trading modules</h3>
-<p>Matches / Differs</p>
-<p>Even / Odd</p>
-<p>Over / Under</p>
-<p>Rise / Fall</p>
-<p>Higher / Lower</p>
-<p>Touch / No Touch</p>
-<p><small>Contract availability varies by market.</small></p>
-</section>
-
-<section class="card">
-<h3>Automated Trading</h3>
-<p>Demo trading: Not connected</p>
-<button disabled>START AUTO TRADING</button>
-<button disabled>STOP TRADING</button>
-<small>Execution will be added after secure account integration and demo testing.</small>
-</section>
-</main>
-
-<script>
 "use strict";
 
-let socket=null;
-let subscriptionId=null;
-let ticks=[];
-let digits=[];
-let symbol="";
+let socket = null;
+let subscriptionId = null;
 
-const el=id=>document.getElementById(id);
+const status = document.getElementById("status");
+const market = document.getElementById("market");
 
-function connect(){
- if(socket) socket.close();
-
- el("status").textContent="Connecting...";
-
- socket=new WebSocket(
-  "wss://api.derivws.com/trading/v1/options/ws/public"
- );
-
- socket.onopen=()=>{
-  el("status").textContent="Connected";
-  socket.send(JSON.stringify({
-   active_symbols:"brief",
-   req_id:1
-  }));
- };
-
- socket.onmessage=event=>{
-  const data=JSON.parse(event.data);
-
-  if(data.error){
-   el("status").textContent=data.error.message;
-   return;
+function connect() {
+  if (socket) {
+    socket.close();
+    socket = null;
   }
 
-  if(data.active_symbols){
-   el("market").innerHTML="";
+  status.textContent = "Connecting to Deriv...";
 
-   data.active_symbols.forEach(item=>{
-    const option=document.createElement("option");
-    option.value=item.symbol;
-    option.textContent=item.display_name;
-    el("market").appendChild(option);
-   });
+  socket = new WebSocket(
+    "wss://api.derivws.com/trading/v1/options/ws/public"
+  );
 
-   if(el("market").value) scan();
-  }
+  socket.onopen = function () {
+    status.textContent = "Connected. Loading markets...";
 
-  if(data.tick){
-   if(data.tick.subscription){
-    subscriptionId=data.tick.subscription.id;
-   }
+    socket.send(JSON.stringify({
+      active_symbols: "brief",
+      req_id: 1
+    }));
+  };
 
-   const quote=Number(data.tick.quote);
-   if(!Number.isFinite(quote)) return;
+  socket.onmessage = function (event) {
+    let data;
 
-   el("price").textContent=String(data.tick.quote);
+    try {
+      data = JSON.parse(event.data);
+    } catch (error) {
+      status.textContent = "Invalid server response";
+      return;
+    }
 
-   ticks.push(quote);
-   if(ticks.length>100) ticks.shift();
+    if (data.error) {
+      status.textContent = "Deriv error: " +
+        (data.error.message || "Unknown error");
+      return;
+    }
 
-   const decimals=String(data.tick.quote).split(".")[1]||"";
-   const lastDigit=Number(
-    decimals.length ? decimals.slice(-1) :
-    String(Math.abs(Math.trunc(quote))).slice(-1)
-   );
+    if (data.active_symbols) {
+      market.innerHTML = "";
 
-   digits.push(lastDigit);
-   if(digits.length>100) digits.shift();
+      data.active_symbols.forEach(function (item) {
+        const option = document.createElement("option");
+        option.value = item.symbol;
+        option.textContent = item.display_name;
+        market.appendChild(option);
+      });
 
-   updateAnalysis();
-  }
- };
+      status.textContent =
+        "Connected. " + data.active_symbols.length +
+        " markets loaded.";
 
- socket.onerror=()=>{
-  el("status").textContent="Connection error";
- };
+      return;
+    }
 
- socket.onclose=()=>{
-  el("status").textContent="Disconnected";
-  subscriptionId=null;
- };
+    if (data.tick) {
+      document.getElementById("price").textContent =
+        data.tick.quote;
+
+      if (data.tick.subscription) {
+        subscriptionId = data.tick.subscription.id;
+      }
+    }
+  };
+
+  socket.onerror = function () {
+    status.textContent = "Connection error. Check network.";
+  };
+
+  socket.onclose = function () {
+    status.textContent = "Disconnected from Deriv";
+  };
 }
 
-function scan(){
- if(!socket||socket.readyState!==WebSocket.OPEN){
-  el("status").textContent="Connect first";
-  return;
- }
-
- if(subscriptionId){
-  socket.send(JSON.stringify({forget:subscriptionId}));
-  subscriptionId=null;
- }
-
- symbol=el("market").value;
- if(!symbol) return;
-
- ticks=[];
- digits=[];
-
- el("symbol").textContent=symbol;
- el("analysis").textContent="Collecting market data...";
-
- socket.send(JSON.stringify({
-  ticks:symbol,
-  subscribe:1,
-  req_id:2
- }));
+function disconnect() {
+  if (socket) socket.close();
+  socket = null;
+  subscriptionId = null;
 }
 
-function updateAnalysis(){
- const n=digits.length;
- if(!n)return;
-
- const last=digits[n-1];
- const even=digits.filter(x=>x%2===0).length;
- const odd=n-even;
-
- el("count").textContent=n;
- el("digit").textContent=last;
- el("even").textContent=(even/n*100).toFixed(1)+"%";
- el("odd").textContent=(odd/n*100).toFixed(1)+"%";
-
- if(n<30){
-  el("analysis").textContent=
-   "Collecting observations: "+n+"/30";
-  return;
- }
-
- const first=ticks[0];
- const latest=ticks[n-1];
-
- let direction="NO CLEAR MOVEMENT";
- if(latest>first) direction="UPWARD MOVEMENT";
- if(latest<first) direction="DOWNWARD MOVEMENT";
-
- el("analysis").textContent=
-  direction+" — observational analysis only. No guaranteed prediction.";
-}
-
-el("connect").addEventListener("click",connect);
-el("scan").addEventListener("click",scan);
+document.getElementById("connect")
+  .addEventListener("click", connect);
 
 connect();
-</script>
-</body>
-</html>
