@@ -3,203 +3,141 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08111f">
-<title>MR GREG AI - Deriv Binary</title>
-
+<title>MR GREG AI</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- background:#08111f;
- color:#fff;
- font-family:Arial,sans-serif;
- padding:16px;
-}
-.container{max-width:750px;margin:auto}
-h1{color:#00dfa5;margin-bottom:5px}
-.subtitle{color:#9aacc2}
-.card{
- background:#142238;
- padding:18px;
- border-radius:14px;
- margin:15px 0;
- border:1px solid #263b55;
-}
-select,button{
- width:100%;
- padding:14px;
- margin-top:10px;
- border-radius:9px;
- border:none;
- font-size:15px;
-}
-select{background:#20344d;color:white}
-button{
- background:#00c995;
- color:#00251b;
- font-weight:bold;
- cursor:pointer;
-}
-button.secondary{background:#263c56;color:white}
+body{margin:0;padding:16px;background:#08111f;color:white;font-family:Arial}
+main{max-width:700px;margin:auto}
+h1{color:#00dfa5}
+.card{background:#142238;border:1px solid #29405c;border-radius:14px;padding:18px;margin:14px 0}
+select,button{width:100%;padding:13px;margin-top:10px;border:0;border-radius:8px;font-size:15px}
+select{background:#263b55;color:white}
+button{background:#00c995;color:#00251b;font-weight:bold}
+button:disabled{opacity:.5}
 .price{font-size:30px;font-weight:bold}
 .status{color:#00dfa5}
 small{color:#aabbd0}
-.grid{
- display:grid;
- grid-template-columns:1fr 1fr;
- gap:10px;
-}
-.stat{
- background:#20344d;
- padding:12px;
- border-radius:9px;
-}
-.signal{
- font-size:20px;
- font-weight:bold;
- color:#00dfa5;
-}
-footer{text-align:center;color:#8194aa;padding:20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#20344d;padding:12px;border-radius:9px}
 </style>
 </head>
-
 <body>
-<div class="container">
-
-<header>
+<main>
 <h1>MR GREG AI</h1>
-<p class="subtitle">DERIV BINARY OPTIONS INTELLIGENCE</p>
-</header>
+<p>DERIV BINARY OPTIONS INTELLIGENCE</p>
 
-<div class="card">
-<h3>Connection Status</h3>
+<section class="card">
+<h3>Connection</h3>
 <p id="status" class="status">Connecting...</p>
-<button onclick="connect()">CONNECT TO DERIV</button>
-<button class="secondary" onclick="disconnect()">DISCONNECT</button>
-</div>
+<button id="connect">CONNECT TO DERIV</button>
+</section>
 
-<div class="card">
+<section class="card">
 <h3>Market Scanner</h3>
 <select id="market">
 <option value="">Loading markets...</option>
 </select>
-<button onclick="scan()">SCAN MARKET</button>
-</div>
+<button id="scan">SCAN MARKET</button>
+</section>
 
-<div class="card">
-<h3>Live Market Price</h3>
+<section class="card">
+<h3>Live Price</h3>
 <div class="price" id="price">--</div>
 <p id="symbol">No market selected</p>
-</div>
+</section>
 
-<div class="card">
-<h3>AI Market Analysis</h3>
+<section class="card">
+<h3>Market Analysis</h3>
 <p id="analysis">Waiting for market data...</p>
-<p class="signal" id="signal">NO SIGNAL</p>
-<small>Signals are observations, not guaranteed predictions.</small>
-</div>
-
-<div class="card">
-<h3>Market Statistics</h3>
 <div class="grid">
- <div class="stat">
- <small>Collected ticks</small>
- <h2 id="ticks">0</h2>
- </div>
- <div class="stat">
- <small>Last digit</small>
- <h2 id="digit">--</h2>
- </div>
- <div class="stat">
- <small>Even digits</small>
- <h2 id="even">0%</h2>
- </div>
- <div class="stat">
- <small>Odd digits</small>
- <h2 id="odd">0%</h2>
- </div>
+<div class="stat">
+<small>Ticks collected</small>
+<h2 id="count">0</h2>
+</div>
+<div class="stat">
+<small>Latest digit</small>
+<h2 id="digit">--</h2>
+</div>
+<div class="stat">
+<small>Even digits</small>
+<h2 id="even">--</h2>
+</div>
+<div class="stat">
+<small>Odd digits</small>
+<h2 id="odd">--</h2>
 </div>
 </div>
+</section>
 
-<div class="card">
-<h3>Binary Options Modules</h3>
-<div class="grid">
-<div class="stat">Matches / Differs</div>
-<div class="stat">Even / Odd</div>
-<div class="stat">Over / Under</div>
-<div class="stat">Rise / Fall</div>
-<div class="stat">Higher / Lower</div>
-<div class="stat">Touch / No Touch</div>
-</div>
-<p><small>Contract availability depends on the selected Deriv market.</small></p>
-</div>
+<section class="card">
+<h3>Trading modules</h3>
+<p>Matches / Differs</p>
+<p>Even / Odd</p>
+<p>Over / Under</p>
+<p>Rise / Fall</p>
+<p>Higher / Lower</p>
+<p>Touch / No Touch</p>
+<p><small>Contract availability varies by market.</small></p>
+</section>
 
-<div class="card">
-<h3>Trading Controls</h3>
-<p>Account: Demo testing first</p>
-<button class="secondary" disabled>START AUTO TRADING (Coming soon)</button>
-<button class="secondary" disabled>STOP TRADING</button>
-<p><small>Automated execution is not yet connected.</small></p>
-</div>
-
-<footer>
-MR GREG AI © 2026<br>
-Smart Analysis. Responsible Trading.
-</footer>
-
-</div>
+<section class="card">
+<h3>Automated Trading</h3>
+<p>Demo trading: Not connected</p>
+<button disabled>START AUTO TRADING</button>
+<button disabled>STOP TRADING</button>
+<small>Execution will be added after secure account integration and demo testing.</small>
+</section>
+</main>
 
 <script>
-let ws=null;
-let subscriptionId=null;
-let prices=[];
-let digits=[];
-let currentSymbol="";
+"use strict";
 
-const $=id=>document.getElementById(id);
+let socket=null;
+let subscriptionId=null;
+let ticks=[];
+let digits=[];
+let symbol="";
+
+const el=id=>document.getElementById(id);
 
 function connect(){
- disconnect();
+ if(socket) socket.close();
 
- $("status").textContent="Connecting...";
+ el("status").textContent="Connecting...";
 
- ws=new WebSocket(
- "wss://api.derivws.com/trading/v1/options/ws/public"
+ socket=new WebSocket(
+  "wss://api.derivws.com/trading/v1/options/ws/public"
  );
 
- ws.onopen=()=>{
-  $("status").textContent="Connected";
-  ws.send(JSON.stringify({
+ socket.onopen=()=>{
+  el("status").textContent="Connected";
+  socket.send(JSON.stringify({
    active_symbols:"brief",
-   product_type:"basic",
    req_id:1
   }));
  };
 
- ws.onmessage=event=>{
+ socket.onmessage=event=>{
   const data=JSON.parse(event.data);
 
   if(data.error){
-   $("status").textContent=data.error.message;
+   el("status").textContent=data.error.message;
    return;
   }
 
   if(data.active_symbols){
-   const list=data.active_symbols.filter(
-    item=>item.symbol
-   );
+   el("market").innerHTML="";
 
-   $("market").innerHTML="";
-
-   list.forEach(item=>{
+   data.active_symbols.forEach(item=>{
     const option=document.createElement("option");
     option.value=item.symbol;
     option.textContent=item.display_name;
-    $("market").appendChild(option);
+    el("market").appendChild(option);
    });
 
-   if(list.length) scan();
+   if(el("market").value) scan();
   }
 
   if(data.tick){
@@ -208,114 +146,97 @@ function connect(){
    }
 
    const quote=Number(data.tick.quote);
-   if(!Number.isFinite(quote))return;
+   if(!Number.isFinite(quote)) return;
 
-   $("price").textContent=String(quote);
-   prices.push(quote);
+   el("price").textContent=String(data.tick.quote);
 
-   if(prices.length>100)prices.shift();
+   ticks.push(quote);
+   if(ticks.length>100) ticks.shift();
 
-   const decimals=String(data.tick.quote)
-    .split(".")[1]||"";
+   const decimals=String(data.tick.quote).split(".")[1]||"";
+   const lastDigit=Number(
+    decimals.length ? decimals.slice(-1) :
+    String(Math.abs(Math.trunc(quote))).slice(-1)
+   );
 
-   const digit=Number(decimals.slice(-1)||
-    String(Math.abs(Math.trunc(quote))).slice(-1));
-
-   digits.push(digit);
-   if(digits.length>100)digits.shift();
+   digits.push(lastDigit);
+   if(digits.length>100) digits.shift();
 
    updateAnalysis();
   }
  };
 
- ws.onerror=()=>{
-  $("status").textContent="Connection error";
+ socket.onerror=()=>{
+  el("status").textContent="Connection error";
  };
 
- ws.onclose=()=>{
-  $("status").textContent="Disconnected";
+ socket.onclose=()=>{
+  el("status").textContent="Disconnected";
+  subscriptionId=null;
  };
 }
 
 function scan(){
- if(!ws||ws.readyState!==WebSocket.OPEN){
-  $("status").textContent="Connect first";
+ if(!socket||socket.readyState!==WebSocket.OPEN){
+  el("status").textContent="Connect first";
   return;
  }
 
  if(subscriptionId){
-  ws.send(JSON.stringify({
-   forget:subscriptionId
-  }));
+  socket.send(JSON.stringify({forget:subscriptionId}));
   subscriptionId=null;
  }
 
- currentSymbol=$("market").value;
- if(!currentSymbol)return;
+ symbol=el("market").value;
+ if(!symbol) return;
 
- prices=[];
+ ticks=[];
  digits=[];
 
- $("symbol").textContent=currentSymbol;
- $("analysis").textContent="Collecting observations...";
- $("signal").textContent="NO SIGNAL";
+ el("symbol").textContent=symbol;
+ el("analysis").textContent="Collecting market data...";
 
- ws.send(JSON.stringify({
-  ticks:currentSymbol,
+ socket.send(JSON.stringify({
+  ticks:symbol,
   subscribe:1,
   req_id:2
  }));
 }
 
 function updateAnalysis(){
- $("ticks").textContent=digits.length;
+ const n=digits.length;
+ if(!n)return;
 
- const last=digits[digits.length-1];
- $("digit").textContent=last;
+ const last=digits[n-1];
+ const even=digits.filter(x=>x%2===0).length;
+ const odd=n-even;
 
- const even=digits.filter(d=>d%2===0).length;
- const odd=digits.length-even;
+ el("count").textContent=n;
+ el("digit").textContent=last;
+ el("even").textContent=(even/n*100).toFixed(1)+"%";
+ el("odd").textContent=(odd/n*100).toFixed(1)+"%";
 
- $("even").textContent=
-  (even/digits.length*100).toFixed(1)+"%";
-
- $("odd").textContent=
-  (odd/digits.length*100).toFixed(1)+"%";
-
- if(prices.length<30){
-  $("analysis").textContent=
-   "Collecting data: "+prices.length+"/30 ticks";
+ if(n<30){
+  el("analysis").textContent=
+   "Collecting observations: "+n+"/30";
   return;
  }
 
- const first=prices[0];
- const latest=prices[prices.length-1];
- const movement=latest-first;
+ const first=ticks[0];
+ const latest=ticks[n-1];
 
- let direction="NO CLEAR DIRECTION";
+ let direction="NO CLEAR MOVEMENT";
+ if(latest>first) direction="UPWARD MOVEMENT";
+ if(latest<first) direction="DOWNWARD MOVEMENT";
 
- if(movement>0)direction="UPWARD MOVEMENT";
- if(movement<0)direction="DOWNWARD MOVEMENT";
-
- $("analysis").textContent=
-  direction+" | Based on recent price observations.";
-
- $("signal").textContent=
-  "OBSERVATION ONLY - NO TRADE RECOMMENDATION";
+ el("analysis").textContent=
+  direction+" — observational analysis only. No guaranteed prediction.";
 }
 
-function disconnect(){
- if(ws){
-  ws.onclose=null;
-  ws.close();
-  ws=null;
- }
- subscriptionId=null;
- $("status").textContent="Disconnected";
-}
+el("connect").addEventListener("click",connect);
+el("scan").addEventListener("click",scan);
 
 connect();
 </script>
-
 </body>
 </html>
