@@ -1,0 +1,321 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#08111f">
+<title>MR GREG AI - Deriv Binary</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#08111f;
+ color:#fff;
+ font-family:Arial,sans-serif;
+ padding:16px;
+}
+.container{max-width:750px;margin:auto}
+h1{color:#00dfa5;margin-bottom:5px}
+.subtitle{color:#9aacc2}
+.card{
+ background:#142238;
+ padding:18px;
+ border-radius:14px;
+ margin:15px 0;
+ border:1px solid #263b55;
+}
+select,button{
+ width:100%;
+ padding:14px;
+ margin-top:10px;
+ border-radius:9px;
+ border:none;
+ font-size:15px;
+}
+select{background:#20344d;color:white}
+button{
+ background:#00c995;
+ color:#00251b;
+ font-weight:bold;
+ cursor:pointer;
+}
+button.secondary{background:#263c56;color:white}
+.price{font-size:30px;font-weight:bold}
+.status{color:#00dfa5}
+small{color:#aabbd0}
+.grid{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:10px;
+}
+.stat{
+ background:#20344d;
+ padding:12px;
+ border-radius:9px;
+}
+.signal{
+ font-size:20px;
+ font-weight:bold;
+ color:#00dfa5;
+}
+footer{text-align:center;color:#8194aa;padding:20px}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+<h1>MR GREG AI</h1>
+<p class="subtitle">DERIV BINARY OPTIONS INTELLIGENCE</p>
+</header>
+
+<div class="card">
+<h3>Connection Status</h3>
+<p id="status" class="status">Connecting...</p>
+<button onclick="connect()">CONNECT TO DERIV</button>
+<button class="secondary" onclick="disconnect()">DISCONNECT</button>
+</div>
+
+<div class="card">
+<h3>Market Scanner</h3>
+<select id="market">
+<option value="">Loading markets...</option>
+</select>
+<button onclick="scan()">SCAN MARKET</button>
+</div>
+
+<div class="card">
+<h3>Live Market Price</h3>
+<div class="price" id="price">--</div>
+<p id="symbol">No market selected</p>
+</div>
+
+<div class="card">
+<h3>AI Market Analysis</h3>
+<p id="analysis">Waiting for market data...</p>
+<p class="signal" id="signal">NO SIGNAL</p>
+<small>Signals are observations, not guaranteed predictions.</small>
+</div>
+
+<div class="card">
+<h3>Market Statistics</h3>
+<div class="grid">
+ <div class="stat">
+ <small>Collected ticks</small>
+ <h2 id="ticks">0</h2>
+ </div>
+ <div class="stat">
+ <small>Last digit</small>
+ <h2 id="digit">--</h2>
+ </div>
+ <div class="stat">
+ <small>Even digits</small>
+ <h2 id="even">0%</h2>
+ </div>
+ <div class="stat">
+ <small>Odd digits</small>
+ <h2 id="odd">0%</h2>
+ </div>
+</div>
+</div>
+
+<div class="card">
+<h3>Binary Options Modules</h3>
+<div class="grid">
+<div class="stat">Matches / Differs</div>
+<div class="stat">Even / Odd</div>
+<div class="stat">Over / Under</div>
+<div class="stat">Rise / Fall</div>
+<div class="stat">Higher / Lower</div>
+<div class="stat">Touch / No Touch</div>
+</div>
+<p><small>Contract availability depends on the selected Deriv market.</small></p>
+</div>
+
+<div class="card">
+<h3>Trading Controls</h3>
+<p>Account: Demo testing first</p>
+<button class="secondary" disabled>START AUTO TRADING (Coming soon)</button>
+<button class="secondary" disabled>STOP TRADING</button>
+<p><small>Automated execution is not yet connected.</small></p>
+</div>
+
+<footer>
+MR GREG AI © 2026<br>
+Smart Analysis. Responsible Trading.
+</footer>
+
+</div>
+
+<script>
+let ws=null;
+let subscriptionId=null;
+let prices=[];
+let digits=[];
+let currentSymbol="";
+
+const $=id=>document.getElementById(id);
+
+function connect(){
+ disconnect();
+
+ $("status").textContent="Connecting...";
+
+ ws=new WebSocket(
+ "wss://api.derivws.com/trading/v1/options/ws/public"
+ );
+
+ ws.onopen=()=>{
+  $("status").textContent="Connected";
+  ws.send(JSON.stringify({
+   active_symbols:"brief",
+   product_type:"basic",
+   req_id:1
+  }));
+ };
+
+ ws.onmessage=event=>{
+  const data=JSON.parse(event.data);
+
+  if(data.error){
+   $("status").textContent=data.error.message;
+   return;
+  }
+
+  if(data.active_symbols){
+   const list=data.active_symbols.filter(
+    item=>item.symbol
+   );
+
+   $("market").innerHTML="";
+
+   list.forEach(item=>{
+    const option=document.createElement("option");
+    option.value=item.symbol;
+    option.textContent=item.display_name;
+    $("market").appendChild(option);
+   });
+
+   if(list.length) scan();
+  }
+
+  if(data.tick){
+   if(data.tick.subscription){
+    subscriptionId=data.tick.subscription.id;
+   }
+
+   const quote=Number(data.tick.quote);
+   if(!Number.isFinite(quote))return;
+
+   $("price").textContent=String(quote);
+   prices.push(quote);
+
+   if(prices.length>100)prices.shift();
+
+   const decimals=String(data.tick.quote)
+    .split(".")[1]||"";
+
+   const digit=Number(decimals.slice(-1)||
+    String(Math.abs(Math.trunc(quote))).slice(-1));
+
+   digits.push(digit);
+   if(digits.length>100)digits.shift();
+
+   updateAnalysis();
+  }
+ };
+
+ ws.onerror=()=>{
+  $("status").textContent="Connection error";
+ };
+
+ ws.onclose=()=>{
+  $("status").textContent="Disconnected";
+ };
+}
+
+function scan(){
+ if(!ws||ws.readyState!==WebSocket.OPEN){
+  $("status").textContent="Connect first";
+  return;
+ }
+
+ if(subscriptionId){
+  ws.send(JSON.stringify({
+   forget:subscriptionId
+  }));
+  subscriptionId=null;
+ }
+
+ currentSymbol=$("market").value;
+ if(!currentSymbol)return;
+
+ prices=[];
+ digits=[];
+
+ $("symbol").textContent=currentSymbol;
+ $("analysis").textContent="Collecting observations...";
+ $("signal").textContent="NO SIGNAL";
+
+ ws.send(JSON.stringify({
+  ticks:currentSymbol,
+  subscribe:1,
+  req_id:2
+ }));
+}
+
+function updateAnalysis(){
+ $("ticks").textContent=digits.length;
+
+ const last=digits[digits.length-1];
+ $("digit").textContent=last;
+
+ const even=digits.filter(d=>d%2===0).length;
+ const odd=digits.length-even;
+
+ $("even").textContent=
+  (even/digits.length*100).toFixed(1)+"%";
+
+ $("odd").textContent=
+  (odd/digits.length*100).toFixed(1)+"%";
+
+ if(prices.length<30){
+  $("analysis").textContent=
+   "Collecting data: "+prices.length+"/30 ticks";
+  return;
+ }
+
+ const first=prices[0];
+ const latest=prices[prices.length-1];
+ const movement=latest-first;
+
+ let direction="NO CLEAR DIRECTION";
+
+ if(movement>0)direction="UPWARD MOVEMENT";
+ if(movement<0)direction="DOWNWARD MOVEMENT";
+
+ $("analysis").textContent=
+  direction+" | Based on recent price observations.";
+
+ $("signal").textContent=
+  "OBSERVATION ONLY - NO TRADE RECOMMENDATION";
+}
+
+function disconnect(){
+ if(ws){
+  ws.onclose=null;
+  ws.close();
+  ws=null;
+ }
+ subscriptionId=null;
+ $("status").textContent="Disconnected";
+}
+
+connect();
+</script>
+
+</body>
+</html>
